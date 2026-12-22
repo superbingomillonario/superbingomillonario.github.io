@@ -1,0 +1,21 @@
+{
+ "name": "Super Bingo Millonario",
+ "short_name": "Super Bingo",
+ "lang": "es",
+ "start_url": "/",
+ "display": "standalone",
+ "background_color": "#c92a1c",
+ "theme_color": "#c92a1c",
+ "icons": [
+  {
+   "src": "icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
