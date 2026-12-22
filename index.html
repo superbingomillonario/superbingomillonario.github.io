@@ -266,8 +266,8 @@ function sala(){if(S.t){if(nac(S.t)&&hora()>S.t.start+36e5){S.t=null;save();open
  const w='https://wa.me/?text='+encodeURIComponent(CONVITE());if($('hw').href!=w)$('hw').href=w;$('ha').hidden=!!d.prueba;
  pon('hh',vivo?'¡Sorteo en vivo!':venta?'¡Venta abierta!':d.prueba?'Próximo sorteo de prueba':`Próximo sorteo: ${d.manana?'mañana':'hoy'}, 7:00\u00a0p.\u00a0m.`);
  pon('hc',vivo?'Bola '+Math.min(75,Math.floor(-f/TICK)+1):reloj(f));$('hc').className='big'+(venta&&f<=3e4?' ya':'');
- pon('hs',vivo?(d.prueba?'La venta ya cerró. El próximo sorteo empieza en '+reloj(f+CADA)+'.':'La venta ya cerró. Te esperamos mañana a las 6:55 p. m.'):venta?'Compra antes de que salga la primera bola.':'La venta abre a las 6:55 p. m. y todos juegan al mismo tiempo.');
- pon('hb',vivo?'Venta cerrada':venta?'Comprar y entrar':'La venta abre en '+reloj(f-VENTA));$('hb').disabled=!venta}
+ pon('hs',vivo?(d.prueba?'Este sorteo ya empezó. Espera aquí: el botón se pone amarillo cuando puedas comprar para el siguiente.':'La venta ya cerró. Te esperamos mañana a las 6:55 p. m.'):venta?'Compra antes de que salga la primera bola.':'La venta abre a las 6:55 p. m. y todos juegan al mismo tiempo.');
+ pon('hb',vivo?(d.prueba?'Podrás comprar en '+reloj(DURA+f):'Venta cerrada'):venta?'Comprar y entrar':'La venta abre en '+reloj(f-VENTA));$('hb').disabled=!venta}
 {const x=new Date(sorteo().start-UTC6).toISOString().slice(0,10).replace(/-/g,'');$('ha').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Super Bingo Millonario')+`&dates=${x}T185500/${x}T190500&ctz=America/Tegucigalpa&recur=RRULE:FREQ=DAILY&details=`+encodeURIComponent('https://superbingomillonario.github.io/')}
 setInterval(()=>{sala();draw()},250);
 
