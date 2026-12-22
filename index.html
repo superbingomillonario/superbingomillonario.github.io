@@ -140,7 +140,9 @@ async function sync(){if(!location.protocol.startsWith('http'))return;try{const 
 sync();setInterval(sync,6e5);addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 // Sorteo nacional: todos los días a las 7:00 p. m. de Honduras (UTC-6, sin cambio de horario). La venta abre 5 minutos antes.
 const DIA=864e5,UTC6=6*36e5,ALAS=19*36e5,VENTA=3e5,DURA=75*TICK+TICK;
-const sorteo=()=>{const n=hora()-UTC6;let i=Math.floor(n/DIA)*DIA+ALAS;if(n>=i+DURA)i+=DIA;return{start:i+UTC6,manana:Math.floor(i/DIA)>Math.floor(n/DIA),code:'D'+new Date(i).toISOString().slice(2,10).replace(/-/g,'')}};
+// PRUEBA TEMPORAL: un sorteo cada 6 minutos. Termina sola el 22 de diciembre de 2026 a las 6:00 p. m. de Honduras.
+const PRUEBA_HASTA=Date.UTC(2026,11,23,0,0),CADA=36e4,prueba=()=>hora()<PRUEBA_HASTA;
+const sorteo=()=>{const n=hora()-UTC6;if(prueba()){let j=Math.floor(n/CADA);if(n>=j*CADA+DURA)j++;return{start:j*CADA+UTC6,prueba:1,code:'DT'+j.toString(36).toUpperCase().padStart(5,'0')}}let i=Math.floor(n/DIA)*DIA+ALAS;if(n>=i+DURA)i+=DIA;return{start:i+UTC6,manana:Math.floor(i/DIA)>Math.floor(n/DIA),code:'D'+new Date(i).toISOString().slice(2,10).replace(/-/g,'')}};
 const nac=t=>t.code[0]=='D'&&t.code.length==7;
 const KEY='sbm-web1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const tick=t=>Math.max(0,Math.floor((hora()-t.start)/TICK)+1);
@@ -223,10 +225,10 @@ function hear(m){const t=S.t;if(!t||typeof m?.id!='string'||!/^[a-z0-9]{4,12}$/.
  if(got){if(got=='full'&&!was){hush();track('fiestita',.9);confetti(2500)}msg=`${p.name} cantó ${got=='full'?'casa llena':'línea'}.`;seen='';save();draw(1)}}
 let turno=0;setInterval(()=>{const n=S.t?Object.keys(S.t.p).length:1;if(++turno%Math.ceil(n/20)==0)tell()},2000);
 
-const CONVITE='¡Hoy a las 7:00 p. m. jugamos todos Super Bingo Millonario! La venta de cartones abre a las 6:55 y cierra cuando sale la primera bola. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/';
+const CONVITE=()=>prueba()?'Prueba Super Bingo Millonario conmigo. Hay un sorteo cada 6 minutos: compra tu cartón y canta BINGO a tiempo. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/':'¡Hoy a las 7:00 p. m. jugamos todos Super Bingo Millonario! La venta de cartones abre a las 6:55 y cierra cuando sale la primera bola. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/';
 function open(){const t=S.t;$('lob').hidden=!!t;$('gm').hidden=!t;$('pz').hidden=$('cu').hidden=true;light(false);delete $('tb').dataset.x;chant='';shelf();seen='';msg='';ord=t?mix(Array.from({length:75},(_,i)=>i+1),seeded(t.code+'|bolas')):[];link();$('bal').textContent='Saldo ficticio: '+money(S.bal);if(!t)return;
  const q=t.p[t.id].q,web=location.protocol.startsWith('http');$('tg').className=q>1?'dos':'';
- $('wa').href='https://wa.me/?text='+encodeURIComponent(nac(t)?CONVITE:`Juguemos Super Bingo Millonario (saldo ficticio). Código: ${t.code}`+(web?' '+location.href.split('#')[0]+'#'+t.code:''));
+ $('wa').href='https://wa.me/?text='+encodeURIComponent(nac(t)?CONVITE():`Juguemos Super Bingo Millonario (saldo ficticio). Código: ${t.code}`+(web?' '+location.href.split('#')[0]+'#'+t.code:''));
  $('tg').innerHTML=Array.from({length:q},(_,k)=>`<div class="card"><p><span>Cartón ${k+1}</span><span class="tf"></span></p><div class="grid">${[...L].map(x=>`<i>${x}</i>`).join('')}${card(t.code,t.id,k).flat().map(x=>x?`<button type="button" data-x="${x}">${x}</button>`:'<em aria-label="Libre">★</em>').join('')}</div></div>`).join('');draw(1)}
 
 let chant='',dicho='',desde=0;
@@ -261,11 +263,11 @@ const reloj=ms=>{const x=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(x/3600),m=M
 const pon=(id,v)=>{if($(id).textContent!=v)$(id).textContent=v};
 function sala(){if(S.t){if(nac(S.t)&&hora()>S.t.start+36e5){S.t=null;save();open()}else return}
  const d=sorteo(),f=d.start-hora(),venta=f>0&&f<=VENTA,vivo=f<=0;
- pon('hh',vivo?'¡Sorteo en vivo!':venta?'¡Venta abierta!':`Próximo sorteo: ${d.manana?'mañana':'hoy'}, 7:00\u00a0p.\u00a0m.`);
+ const w='https://wa.me/?text='+encodeURIComponent(CONVITE());if($('hw').href!=w)$('hw').href=w;$('ha').hidden=!!d.prueba;
+ pon('hh',vivo?'¡Sorteo en vivo!':venta?'¡Venta abierta!':d.prueba?'Próximo sorteo de prueba':`Próximo sorteo: ${d.manana?'mañana':'hoy'}, 7:00\u00a0p.\u00a0m.`);
  pon('hc',vivo?'Bola '+Math.min(75,Math.floor(-f/TICK)+1):reloj(f));$('hc').className='big'+(venta&&f<=3e4?' ya':'');
- pon('hs',vivo?'La venta ya cerró. Te esperamos mañana a las 6:55 p. m.':venta?'Compra antes de que salga la primera bola.':'La venta abre a las 6:55 p. m. y todos juegan al mismo tiempo.');
+ pon('hs',vivo?(d.prueba?'La venta ya cerró. El próximo sorteo empieza en '+reloj(f+CADA)+'.':'La venta ya cerró. Te esperamos mañana a las 6:55 p. m.'):venta?'Compra antes de que salga la primera bola.':'La venta abre a las 6:55 p. m. y todos juegan al mismo tiempo.');
  pon('hb',vivo?'Venta cerrada':venta?'Comprar y entrar':'La venta abre en '+reloj(f-VENTA));$('hb').disabled=!venta}
-$('hw').href='https://wa.me/?text='+encodeURIComponent(CONVITE);
 {const x=new Date(sorteo().start-UTC6).toISOString().slice(0,10).replace(/-/g,'');$('ha').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Super Bingo Millonario')+`&dates=${x}T185500/${x}T190500&ctz=America/Tegucigalpa&recur=RRULE:FREQ=DAILY&details=`+encodeURIComponent('https://superbingomillonario.github.io/')}
 setInterval(()=>{sala();draw()},250);
 
