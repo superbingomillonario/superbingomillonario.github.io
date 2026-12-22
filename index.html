@@ -138,12 +138,12 @@ let S={bal:200,name:'',voice:true,t:null,wins:[]},ord=[],msg='',seen='',socks=[]
 let skew=0;const hora=()=>Date.now()+skew;
 async function sync(){if(!location.protocol.startsWith('http'))return;try{const a=Date.now(),q=await fetch('./?h='+a,{method:'HEAD',cache:'no-store'}),b=Date.now(),d=Date.parse(q.headers.get('date'))+500-(a+b)/2;if(b-a<4000&&!isNaN(d))skew=Math.abs(d)>1200?Math.round(d):0}catch(e){}}
 sync();setInterval(sync,6e5);addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
-// Sorteo nacional: todos los días a las 7:00 p. m. de Honduras (UTC-6, sin cambio de horario). La venta abre 5 minutos antes.
+// Sorteo nacional: todos los días a las 7:00 p. m. de Honduras (UTC-6, sin cambio de horario), 3 jugadas: 7:00, 7:06 y 7:12. La venta abre 5 minutos antes.
 const DIA=864e5,UTC6=6*36e5,ALAS=19*36e5,VENTA=3e5,DURA=75*TICK+TICK;
 // PRUEBA TEMPORAL: un sorteo cada 6 minutos. Termina sola el 22 de diciembre de 2026 a las 6:00 p. m. de Honduras.
-const PRUEBA_HASTA=Date.UTC(2026,11,23,0,0),CADA=36e4,prueba=()=>hora()<PRUEBA_HASTA;
-const sorteo=()=>{const n=hora()-UTC6;if(prueba()){let j=Math.floor(n/CADA);if(n>=j*CADA+DURA)j++;return{start:j*CADA+UTC6,prueba:1,code:'DT'+j.toString(36).toUpperCase().padStart(5,'0')}}let i=Math.floor(n/DIA)*DIA+ALAS;if(n>=i+DURA)i+=DIA;return{start:i+UTC6,manana:Math.floor(i/DIA)>Math.floor(n/DIA),code:'D'+new Date(i).toISOString().slice(2,10).replace(/-/g,'')}};
-const nac=t=>t.code[0]=='D'&&t.code.length==7;
+const PRUEBA_HASTA=Date.UTC(2026,11,23,0,0),CADA=36e4,JUGADAS=3,prueba=()=>hora()<PRUEBA_HASTA;
+const sorteo=()=>{const n=hora()-UTC6;if(prueba()){let j=Math.floor(n/CADA);if(n>=j*CADA+DURA)j++;return{start:j*CADA+UTC6,prueba:1,code:'DT'+j.toString(36).toUpperCase().padStart(5,'0')}}let i=Math.floor(n/DIA)*DIA+ALAS,k=0;while(k<JUGADAS&&n>=i+k*CADA+DURA)k++;if(k==JUGADAS){k=0;i+=DIA}return{start:i+k*CADA+UTC6,ronda:k+1,manana:Math.floor(i/DIA)>Math.floor(n/DIA),code:'DEF'[k]+new Date(i).toISOString().slice(2,10).replace(/-/g,'')}};
+const nac=t=>t.code.length==7,ronda=t=>nac(t)&&/^[DEF]\d{6}$/.test(t.code)?'DEF'.indexOf(t.code[0])+1:0;
 const KEY='sbm-web1',save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const tick=t=>Math.max(0,Math.floor((hora()-t.start)/TICK)+1);
 const each=f=>Object.entries(S.t.p).sort((a,b)=>a[0]<b[0]?-1:1).flatMap(([id,p])=>Array.from({length:p.q},(_,k)=>f(id,k,p)).filter(Boolean));
@@ -225,7 +225,7 @@ function hear(m){const t=S.t;if(!t||typeof m?.id!='string'||!/^[a-z0-9]{4,12}$/.
  if(got){if(got=='full'&&!was){hush();track('fiestita',.9);confetti(2500)}msg=`${p.name} cantó ${got=='full'?'casa llena':'línea'}.`;seen='';save();draw(1)}}
 let turno=0;setInterval(()=>{const n=S.t?Object.keys(S.t.p).length:1;if(++turno%Math.ceil(n/20)==0)tell()},2000);
 
-const CONVITE=()=>prueba()?'Prueba Super Bingo Millonario conmigo. Hay un sorteo cada 6 minutos: compra tu cartón y canta BINGO a tiempo. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/':'¡Hoy a las 7:00 p. m. jugamos todos Super Bingo Millonario! La venta de cartones abre a las 6:55 y cierra cuando sale la primera bola. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/';
+const CONVITE=()=>prueba()?'Prueba Super Bingo Millonario conmigo. Hay un sorteo cada 6 minutos: compra tu cartón y canta BINGO a tiempo. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/':'¡Hoy a las 7:00 p. m. jugamos todos Super Bingo Millonario! Son 3 jugadas seguidas y la venta de cartones abre a las 6:55. Es gratis, con saldo ficticio: https://superbingomillonario.github.io/';
 function open(){const t=S.t;$('lob').hidden=!!t;$('gm').hidden=!t;$('pz').hidden=$('cu').hidden=true;light(false);delete $('tb').dataset.x;chant='';shelf();seen='';msg='';ord=t?mix(Array.from({length:75},(_,i)=>i+1),seeded(t.code+'|bolas')):[];link();$('bal').textContent='Saldo ficticio: '+money(S.bal);if(!t)return;
  const q=t.p[t.id].q,web=location.protocol.startsWith('http');$('tg').className=q>1?'dos':'';
  $('wa').href='https://wa.me/?text='+encodeURIComponent(nac(t)?CONVITE():`Juguemos Super Bingo Millonario (saldo ficticio). Código: ${t.code}`+(web?' '+location.href.split('#')[0]+'#'+t.code:''));
@@ -240,7 +240,7 @@ function draw(mute){const t=S.t;if(!t)return;const n=balls(t),over=ended(t),wait
  const z=prizes(),mk=new Set(t.marks),all=new Set(ord.slice(0,n)),names=Object.values(t.p);
  if(over&&!t.paid){t.paid=1;const w=z.l.filter(x=>x.id==t.id).length*z.le+z.f.filter(x=>x.id==t.id).length*z.fe;S.bal=Math.round((S.bal+w)*100)/100;$('bal').textContent='Saldo ficticio: '+money(S.bal);const mw=myWins(z);if(mw.length){S.wins=[...mw,...S.wins].slice(0,30);t.view=1}save()}
  if(n){const x=ord[n-1],c=Math.floor((x-1)/15);$('tb').style.setProperty('--c',C[c]);$('tb').innerHTML=`<span><small>${L[c]}</small>${x}</span>`;if($('tb').dataset.x!=x){$('tb').dataset.x=x;const e=$('tb'),o=document.querySelector('.aro'),gone=Math.min(1,Math.max(0,(hora()-t.start-(n-1)*TICK)/TICK));e.classList.remove('sale');o.classList.remove('va');void e.offsetWidth;e.classList.add('sale');if(!z.f.length&&!over){o.style.setProperty('--d',TICK*(1-gone)+'ms');o.style.setProperty('--o',314*gone);o.classList.add('va')}}}else $('tb').innerHTML=`<span${wait>99?' style="font-size:28px"':''}>${wait>99?Math.floor(wait/60)+':'+String(wait%60).padStart(2,'0'):wait}</span>`;
- $('ts').textContent=!n?(nac(t)?'Ya tienes tu cartón':'Código: '+t.code):over||z.f.length?'Terminó el sorteo':'Bola '+n;
+ $('ts').textContent=!n?(nac(t)?(ronda(t)?`Jugada ${ronda(t)} de ${JUGADAS}: ya tienes tu cartón`:'Ya tienes tu cartón'):'Código: '+t.code):over||z.f.length?'Terminó el sorteo':'Bola '+n;
  $('tl').textContent=n?'Anteriores: '+(ord.slice(Math.max(0,n-5),n-1).reverse().join(', ')||'ninguna'):'Sube el volumen: contamos juntos desde 10.';
  $('tr').textContent=!on?'Sin conexión. Reconectando…':!n?'Conectado.':n<=LAST?`Línea vale hasta la bola ${LAST}.`:'Ahora solo casa llena.';
  $('wa').hidden=!!n;
@@ -258,17 +258,17 @@ function draw(mute){const t=S.t;if(!t)return;const n=balls(t),over=ended(t),wait
  light(!$('pz').hidden||!n&&wait<=12);
  const rows=over||z.f.length||z.l.length?[...z.f.map(x=>[x.name,'Casa llena, '+money(z.fe)]),...z.l.map(x=>[x.name,'Línea, '+money(z.le)])]:names.map(p=>[p.name,p.q+(p.q>1?' cartones':' cartón')]);const mas=rows.length-40;if(mas>0)rows.splice(40,mas,['y '+mas+' más','']);
  $('lh').textContent=z.f.length||z.l.length?'Ganadores':over?'Sin ganadores':'Jugadores';$('ls').innerHTML=rows.map(r=>`<li><b>${esc(r[0])}</b><span>${r[1]}</span></li>`).join('');
- $('tv').textContent=!S.voice?'Voz apagada':heard()?'Voz activada':'Toca para oír la voz';$('tx').textContent=!(over||z.f.length)?'Salir':nac(t)?'Volver al inicio':'Jugar otra vez';$('tx').hidden=nac(t)&&!over&&!z.f.length}
+ $('tv').textContent=!S.voice?'Voz apagada':heard()?'Voz activada':'Toca para oír la voz';$('tx').textContent=!(over||z.f.length)?'Salir':nac(t)?(ronda(t)&&ronda(t)<JUGADAS?'Ir a la jugada '+(ronda(t)+1):'Volver al inicio'):'Jugar otra vez';$('tx').hidden=nac(t)&&!over&&!z.f.length}
 const reloj=ms=>{const x=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(x/3600),m=Math.floor(x/60)%60,p=v=>String(v).padStart(2,'0');return(h?h+':'+p(m):m)+':'+p(x%60)};
 const pon=(id,v)=>{if($(id).textContent!=v)$(id).textContent=v};
 function sala(){if(S.t){if(nac(S.t)&&hora()>S.t.start+36e5){S.t=null;save();open()}else return}
- const d=sorteo(),f=d.start-hora(),venta=f>0&&f<=VENTA,vivo=f<=0;
+ const d=sorteo(),f=d.start-hora(),venta=f>0&&f<=VENTA,vivo=f<=0,otra=d.prueba||d.ronda<JUGADAS,cual=d.ronda?`Jugada ${d.ronda} de ${JUGADAS}: `:'';
  const w='https://wa.me/?text='+encodeURIComponent(CONVITE());if($('hw').href!=w)$('hw').href=w;$('ha').hidden=!!d.prueba;
- pon('hh',vivo?'¡Sorteo en vivo!':venta?'¡Venta abierta!':d.prueba?'Próximo sorteo de prueba':`Próximo sorteo: ${d.manana?'mañana':'hoy'}, 7:00\u00a0p.\u00a0m.`);
+ pon('hh',vivo?(cual?cual+'en vivo':'¡Sorteo en vivo!'):venta?(cual?cual+'venta abierta':'¡Venta abierta!'):d.prueba?'Próximo sorteo de prueba':`Próximo sorteo: ${d.manana?'mañana':'hoy'}, 7:00\u00a0p.\u00a0m.`);
  pon('hc',vivo?'Bola '+Math.min(75,Math.floor(-f/TICK)+1):reloj(f));$('hc').className='big'+(venta&&f<=3e4?' ya':'');
- pon('hs',vivo?(d.prueba?'Este sorteo ya empezó. Espera aquí: el botón se pone amarillo cuando puedas comprar para el siguiente.':'La venta ya cerró. Te esperamos mañana a las 6:55 p. m.'):venta?'Compra antes de que salga la primera bola.':'La venta abre a las 6:55 p. m. y todos juegan al mismo tiempo.');
- pon('hb',vivo?(d.prueba?'Podrás comprar en '+reloj(DURA+f):'Venta cerrada'):venta?'Comprar y entrar':'La venta abre en '+reloj(f-VENTA));$('hb').disabled=!venta}
-{const x=new Date(sorteo().start-UTC6).toISOString().slice(0,10).replace(/-/g,'');$('ha').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Super Bingo Millonario')+`&dates=${x}T185500/${x}T190500&ctz=America/Tegucigalpa&recur=RRULE:FREQ=DAILY&details=`+encodeURIComponent('https://superbingomillonario.github.io/')}
+ pon('hs',vivo?(otra?`${d.prueba?'Este sorteo':'Esta jugada'} ya empezó. Espera aquí: el botón se pone amarillo cuando puedas comprar para ${d.prueba?'el siguiente':'la jugada '+(d.ronda+1)}.`:'La venta ya cerró. Te esperamos mañana a las 6:55 p. m.'):venta?'Compra antes de que salga la primera bola.':'Son 3 jugadas seguidas: 7:00, 7:06 y 7:12. La venta abre a las 6:55 p. m.');
+ pon('hb',vivo?(otra?'Podrás comprar en '+reloj(DURA+f):'Venta cerrada'):venta?'Comprar y entrar':'La venta abre en '+reloj(f-VENTA));$('hb').disabled=!venta}
+{const x=new Date(sorteo().start-UTC6).toISOString().slice(0,10).replace(/-/g,'');$('ha').href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent('Super Bingo Millonario')+`&dates=${x}T185500/${x}T191600&ctz=America/Tegucigalpa&recur=RRULE:FREQ=DAILY&details=`+encodeURIComponent('https://superbingomillonario.github.io/')}
 setInterval(()=>{sala();draw()},250);
 
 function enter(code,start){const name=$('nm').value.trim(),q=+$('tq').value,bad=!name?'Escribe tu apodo.':q*PRICE>S.bal?'No te alcanza el saldo ficticio. Recarga para seguir.':'';$('err').textContent=bad;if(bad)return scrollTo(0,0);
