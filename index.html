@@ -153,7 +153,8 @@ sync();setInterval(sync,6e5);addEventListener('visibilitychange',()=>{if(!docume
 // Sorteo nacional: todos los días a las 7:00 p. m. de Honduras (UTC-6, sin cambio de horario), 3 jugadas: 7:00, 7:06 y 7:12. La venta abre 5 minutos antes.
 const DIA=864e5,UTC6=6*36e5,ALAS=19*36e5,VENTA=3e5,DURA=75*TICK+TICK;
 // PRUEBA TEMPORAL: un sorteo cada 6 minutos. Termina sola el 22 de diciembre de 2026 a las 6:00 p. m. de Honduras.
-const PRUEBA_HASTA=Date.UTC(2026,11,23,0,0),CADA=36e4,JUGADAS=3,prueba=()=>hora()<PRUEBA_HASTA;
+// Horario de las 7:00 p. m. suspendido: sorteo cada 6 minutos. Para volver, poner aquí la fecha en que termina, p. ej. Date.UTC(2026,11,27,0,0).
+const PRUEBA_HASTA=Infinity,CADA=36e4,JUGADAS=3,prueba=()=>hora()<PRUEBA_HASTA;
 const sorteo=()=>{const n=hora()-UTC6;if(prueba()){let j=Math.floor(n/CADA);if(n>=j*CADA+DURA)j++;return{start:j*CADA+UTC6,prueba:1,code:'DT'+j.toString(36).toUpperCase().padStart(5,'0')}}let i=Math.floor(n/DIA)*DIA+ALAS,k=0;while(k<JUGADAS&&n>=i+k*CADA+DURA)k++;if(k==JUGADAS){k=0;i+=DIA}return{start:i+k*CADA+UTC6,ronda:k+1,manana:Math.floor(i/DIA)>Math.floor(n/DIA),code:'DEF'[k]+new Date(i).toISOString().slice(2,10).replace(/-/g,'')}};
 const nac=t=>t.code.length==7,ronda=t=>nac(t)&&/^[DEF]\d{6}$/.test(t.code)?'DEF'.indexOf(t.code[0])+1:0;
 const TV=location.hash=='#tv';addEventListener('hashchange',()=>{if((location.hash=='#tv')!=TV)location.reload()});
